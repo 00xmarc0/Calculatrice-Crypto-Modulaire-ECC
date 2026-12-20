@@ -5,6 +5,7 @@ Une application Python avec interface graphique (Tkinter), destinée à facilite
 ## Fonctionnalités actuelles
 
 ### 1. Calculatrice RSA
+
 - Génération des clés publique et privée.
 - Calcul de \(n = p \times q\).
 - Calcul de \(\varphi(n)\).
@@ -12,8 +13,12 @@ Une application Python avec interface graphique (Tkinter), destinée à facilite
 - Chiffrement RSA d'un message.
 - Déchiffrement RSA.
 - Vérification du résultat après déchiffrement.
+- Application détaillée de l'algorithme d'Euclide.
+- Exponentiation rapide avec la méthode **Square-and-Multiply**.
+- Affichage des étapes intermédiaires avec des explications détaillées.
 
 ### 2. Calculatrice modulaire
+
 - Addition modulo n.
 - Soustraction modulo n.
 - Multiplication modulo n.
@@ -24,12 +29,14 @@ Une application Python avec interface graphique (Tkinter), destinée à facilite
 - Calcul de l'opposé modulo n.
 
 ### 3. Calcul de l'ordre d'un point ECC
+
 - Vérification de l'appartenance d'un point à une courbe elliptique.
 - Calcul successif des multiples d'un point.
 - Détermination de l'ordre du point.
 - Gestion du point à l'infini.
 
 ### 4. Opérations sur les courbes elliptiques (ECC)
+
 - Addition de deux points : P + Q.
 - Doublement d'un point : 2P.
 - Multiplication scalaire : kP.
@@ -38,6 +45,7 @@ Une application Python avec interface graphique (Tkinter), destinée à facilite
 - Représentation binaire du multiplicateur k.
 
 Exemples de calculs :
+
 - 2P = P + P
 - 4P = 2P + 2P
 - 12P = 8P + 4P
@@ -50,6 +58,8 @@ Exemples de calculs :
 - **Tkinter** : interface graphique.
 - **Arithmétique modulaire**
 - **RSA** : chiffrement et déchiffrement.
+- **Algorithme d'Euclide**
+- **Square-and-Multiply**
 - **Elliptic Curve Cryptography (ECC)**
 - **Algorithme Double and Add**
 
