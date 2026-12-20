@@ -1,4 +1,3 @@
-
 import tkinter as tk
 from tkinter import ttk, messagebox
 from math import gcd, isqrt
@@ -11,24 +10,20 @@ from math import gcd, isqrt
 def inv(a, n):
     """Inverse modulaire de a modulo n."""
     if n <= 1:
-        raise ValueError("Le modulo doit être supérieur à 1.")
+        raise ValueError("Le modulo doit etre superieur a 1.")
 
     if gcd(a, n) != 1:
-        raise ValueError(
-            f"Pas d'inverse modulaire : PGCD({a}, {n}) != 1."
-        )
+        raise ValueError(f"Pas d'inverse modulaire : PGCD({a}, {n}) != 1.")
 
     return pow(a, -1, n)
 
 
 def is_prime(n):
-    """Test simple de primalité."""
+    """Test simple de primalite."""
     if n < 2:
         return False
-
     if n in (2, 3):
         return True
-
     if n % 2 == 0:
         return False
 
@@ -42,8 +37,105 @@ def is_prime(n):
 def point_name(P):
     """Affichage d'un point ECC."""
     if P is None:
-        return "O (point à l'infini)"
+        return "O (point a l'infini)"
     return str(P)
+
+
+def extended_euclid(a, b):
+    """Algorithme d'Euclide et coefficients de Bezout."""
+
+    old_r, r = a, b
+    old_s, s = 1, 0
+    old_t, t = 0, 1
+
+    steps = []
+
+    while r != 0:
+        q = old_r // r
+
+        steps.append({
+            "q": q,
+            "r1": old_r,
+            "r2": r,
+            "remainder": old_r % r
+        })
+
+        old_r, r = r, old_r - q * r
+        old_s, s = s, old_s - q * s
+        old_t, t = t, old_t - q * t
+
+    return old_r, old_s, old_t, steps
+
+
+def fast_mod_exp(base, exponent, modulus):
+    """Exponentiation rapide : Square and Multiply."""
+
+    if modulus <= 0:
+        raise ValueError("Le modulo doit etre positif.")
+
+    if exponent < 0:
+        raise ValueError("L'exposant doit etre positif ou nul.")
+
+    original_base = base
+    base %= modulus
+    result = 1 % modulus
+    exp = exponent
+
+    steps = [
+        f"Calcul de {original_base}^{exponent} mod {modulus}",
+        f"Base reduite : {original_base} mod {modulus} = {base}",
+        f"Representation binaire : {exponent} = ({bin(exponent)[2:]})2",
+        "",
+        "Initialisation :",
+        f"R = {result}",
+        f"B = {base}",
+        ""
+    ]
+
+    i = 1
+
+    while exp > 0:
+
+        bit = exp % 2
+        old_result = result
+        old_base = base
+
+        if bit == 1:
+            result = (result * base) % modulus
+
+            steps.append(
+                f"Etape {i} : bit = 1"
+            )
+            steps.append(
+                f"R = ({old_result} x {base}) mod {modulus} = {result}"
+            )
+
+        else:
+            steps.append(
+                f"Etape {i} : bit = 0"
+            )
+            steps.append(
+                f"R reste {result}"
+            )
+
+        exp //= 2
+
+        if exp > 0:
+            base = (base * base) % modulus
+
+            steps.append(
+                f"B = ({old_base} x {old_base}) mod "
+                f"{modulus} = {base}"
+            )
+
+        steps.append(f"Exponent restant = {exp}")
+        steps.append("")
+
+        i += 1
+
+    steps.append(f"RESULTAT FINAL = {result}")
+
+    return result, steps
 
 
 # ============================================================
@@ -51,7 +143,7 @@ def point_name(P):
 # ============================================================
 
 def on_curve(P, a, b, p):
-    """Vérifie si P appartient à la courbe."""
+
     if P is None:
         return True
 
@@ -65,8 +157,6 @@ def on_curve(P, a, b, p):
 def add(P, Q, a, p):
     """
     Addition de deux points sur une courbe elliptique.
-
-    Courbe : y² = x³ + ax + b (mod p)
     """
 
     if P is None:
@@ -78,11 +168,9 @@ def add(P, Q, a, p):
     x1, y1 = P
     x2, y2 = Q
 
-    # P + (-P) = O
     if x1 == x2 and (y1 + y2) % p == 0:
         return None
 
-    # Doublement : P + P = 2P
     if P == Q:
 
         if (2 * y1) % p == 0:
@@ -93,7 +181,6 @@ def add(P, Q, a, p):
             * inv((2 * y1) % p, p)
         ) % p
 
-    # Addition de deux points différents
     else:
 
         lam = (
@@ -109,15 +196,15 @@ def add(P, Q, a, p):
 
 
 def scalar_mult(k, P, a, p):
-    """
-    Multiplication scalaire kP avec Double and Add.
-
-    Exemple :
-    40P = 32P + 8P
-    """
+    """Multiplication scalaire kP avec Double and Add."""
 
     if k < 0:
-        return scalar_mult(-k, (P[0], (-P[1]) % p), a, p)
+        return scalar_mult(
+            -k,
+            (P[0], (-P[1]) % p),
+            a,
+            p
+        )
 
     if k == 0 or P is None:
         return None, ["0P = O"]
@@ -132,7 +219,7 @@ def scalar_mult(k, P, a, p):
         f"Representation binaire : {k} = ({bin(k)[2:]})2",
         "",
         "Initialisation :",
-        f"R = O",
+        "R = O",
         f"Q = P = {point_name(P)}",
         "",
         "Etapes :"
@@ -142,9 +229,7 @@ def scalar_mult(k, P, a, p):
 
         bit = temp % 2
 
-        lines.append(
-            f"Bit {bit_position} = {bit}"
-        )
+        lines.append(f"Bit {bit_position} = {bit}")
 
         if bit == 1:
 
@@ -152,11 +237,11 @@ def scalar_mult(k, P, a, p):
             result = add(result, addend, a, p)
 
             lines.append(
-                f"  R = R + {2 ** bit_position}P"
+                f"R = R + {2 ** bit_position}P"
             )
 
             lines.append(
-                f"  {point_name(old_result)} + "
+                f"{point_name(old_result)} + "
                 f"{point_name(addend)} = "
                 f"{point_name(result)}"
             )
@@ -167,13 +252,13 @@ def scalar_mult(k, P, a, p):
             addend = add(addend, addend, a, p)
 
             lines.append(
-                f"  Double : {2 ** bit_position}P + "
+                f"Double : {2 ** bit_position}P + "
                 f"{2 ** bit_position}P = "
                 f"{2 ** (bit_position + 1)}P"
             )
 
             lines.append(
-                f"  Resultat : {point_name(addend)}"
+                f"Resultat : {point_name(addend)}"
             )
 
         temp //= 2
@@ -188,9 +273,9 @@ def scalar_mult(k, P, a, p):
 
 
 def point_order(P, a, p, limit):
-    """Calcule l'ordre du point P."""
 
     current = None
+
     lines = [
         "Calcul de l'ordre du point P",
         "",
@@ -208,8 +293,10 @@ def point_order(P, a, p, limit):
         )
 
         if current is None:
+
             lines.append("")
             lines.append(f"ORDRE DE P : n = {k}")
+
             return k, lines
 
     lines.append("")
@@ -221,7 +308,6 @@ def point_order(P, a, p, limit):
 
 
 def validate_curve(p, a, b):
-    """Vérifie les paramètres de la courbe."""
 
     if not is_prime(p) or p <= 3:
         raise ValueError(
@@ -250,8 +336,15 @@ class App:
         self.root = root
 
         root.title("Calculatrice Cryptographique - RSA & ECC")
-        root.geometry("1000x750")
-        root.minsize(800, 600)
+        root.geometry("1050x800")
+        root.minsize(850, 650)
+
+        style = ttk.Style()
+
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
 
         ttk.Label(
             root,
@@ -266,6 +359,7 @@ class App:
         ).pack(pady=2)
 
         self.nb = ttk.Notebook(root)
+
         self.nb.pack(
             fill="both",
             expand=True,
@@ -273,22 +367,26 @@ class App:
             pady=12
         )
 
-        # Option 1 : RSA
+        # OPTION 1 : RSA
+
         rsa = ttk.Frame(self.nb, padding=14)
         self.nb.add(rsa, text="1. RSA")
         self.build_rsa(rsa)
 
-        # Option 2 : Modulo
+        # OPTION 2 : MODULO
+
         mod = ttk.Frame(self.nb, padding=14)
         self.nb.add(mod, text="2. Calcul modulo n")
         self.build_mod(mod)
 
-        # Option 3 : Ordre ECC
+        # OPTION 3 : ORDRE ECC
+
         order = ttk.Frame(self.nb, padding=14)
         self.nb.add(order, text="3. Ordre du point ECC")
         self.build_order(order)
 
-        # Option 4 : Operations ECC
+        # OPTION 4 : OPERATIONS ECC
+
         ecc = ttk.Frame(self.nb, padding=14)
         self.nb.add(ecc, text="4. Operations ECC")
         self.build_ecc(ecc)
@@ -302,11 +400,11 @@ class App:
 
         ttk.Label(
             f,
-            text="RSA - Generation des cles, chiffrement et dechiffrement",
-            font=("Segoe UI", 13, "bold")
+            text="RSA - Calculs et operations cryptographiques",
+            font=("Segoe UI", 15, "bold")
         ).grid(
             row=0, column=0, columnspan=4,
-            sticky="w", pady=10
+            sticky="w", pady=8
         )
 
         self.rv = {}
@@ -315,7 +413,8 @@ class App:
             ("p (premier)", "61"),
             ("q (premier)", "53"),
             ("e (exposant public)", "17"),
-            ("Message M", "65")
+            ("Message M", "65"),
+            ("Message chiffre C", "2790")
         ]
 
         for i, (label, value) in enumerate(fields):
@@ -329,7 +428,7 @@ class App:
                 f, text=label + ":"
             ).grid(
                 row=row, column=col,
-                sticky="w", padx=5, pady=8
+                sticky="w", padx=5, pady=5
             )
 
             ttk.Entry(
@@ -341,38 +440,220 @@ class App:
                 sticky="w", padx=5
             )
 
-        ttk.Button(
+        ttk.Label(
             f,
-            text="Generer les cles, chiffrer et dechiffrer",
-            command=self.calc_rsa
+            text="Operation RSA :",
+            font=("Segoe UI", 11, "bold")
         ).grid(
-            row=3, column=0,
-            columnspan=4, sticky="w", pady=15
+            row=4, column=0,
+            sticky="w", pady=10
         )
 
-        self.rout = tk.Text(
+        self.rsa_op = tk.StringVar(value="Chiffrement")
+
+        operations = [
+            "Chiffrement",
+            "Dechiffrement",
+            "Algorithme d'Euclide",
+            "Exponentiation rapide"
+        ]
+
+        ttk.Combobox(
             f,
-            height=20,
+            textvariable=self.rsa_op,
+            values=operations,
+            state="readonly",
+            width=30
+        ).grid(
+            row=4, column=1,
+            columnspan=2, sticky="w"
+        )
+
+        ttk.Button(
+            f,
+            text="Calculer",
+            command=self.calc_rsa
+        ).grid(
+            row=4, column=3,
+            sticky="e", padx=5
+        )
+
+        # PARAMETRES EXPONENTIATION RAPIDE
+
+        fast_frame = ttk.LabelFrame(
+            f,
+            text="Parametres de l'exponentiation rapide",
+            padding=7
+        )
+
+        fast_frame.grid(
+            row=5, column=0,
+            columnspan=4, sticky="ew", pady=7
+        )
+
+        self.fast_vars = {}
+
+        fast_fields = [
+            ("Base", "25"),
+            ("Exposant", "23"),
+            ("Modulo", "55")
+        ]
+
+        for i, (label, value) in enumerate(fast_fields):
+
+            self.fast_vars[label] = tk.StringVar(value=value)
+
+            ttk.Label(
+                fast_frame,
+                text=label + ":"
+            ).grid(
+                row=0, column=i * 2,
+                padx=5, pady=4
+            )
+
+            ttk.Entry(
+                fast_frame,
+                textvariable=self.fast_vars[label],
+                width=12
+            ).grid(
+                row=0, column=i * 2 + 1,
+                padx=5
+            )
+
+        # TABLEAU DES ETAPES
+
+        ttk.Label(
+            f,
+            text="Etapes du calcul : selectionner une ligne pour afficher les details",
+            font=("Segoe UI", 10, "bold")
+        ).grid(
+            row=6, column=0,
+            columnspan=4, sticky="w", pady=5
+        )
+
+        tree_frame = ttk.Frame(f)
+
+        tree_frame.grid(
+            row=7, column=0,
+            columnspan=4, sticky="nsew"
+        )
+
+        self.rtree = ttk.Treeview(
+            tree_frame,
+            columns=("calculation", "result"),
+            show="tree headings",
+            height=9
+        )
+
+        self.rtree.heading("#0", text="Etape")
+        self.rtree.heading("calculation", text="Calcul")
+        self.rtree.heading("result", text="Resultat")
+
+        self.rtree.column("#0", width=180)
+        self.rtree.column("calculation", width=440)
+        self.rtree.column("result", width=130)
+
+        tree_scroll = ttk.Scrollbar(
+            tree_frame,
+            orient="vertical",
+            command=self.rtree.yview
+        )
+
+        self.rtree.configure(
+            yscrollcommand=tree_scroll.set
+        )
+
+        self.rtree.pack(
+            side="left",
+            fill="both",
+            expand=True
+        )
+
+        tree_scroll.pack(
+            side="right",
+            fill="y"
+        )
+
+        self.rtree.bind(
+            "<<TreeviewSelect>>",
+            self.show_rsa_detail
+        )
+
+        ttk.Label(
+            f,
+            text="Explication detaillee :",
+            font=("Segoe UI", 10, "bold")
+        ).grid(
+            row=8, column=0,
+            columnspan=4, sticky="w", pady=5
+        )
+
+        detail_frame = ttk.Frame(f)
+
+        detail_frame.grid(
+            row=9, column=0,
+            columnspan=4, sticky="nsew"
+        )
+
+        self.rdetail = tk.Text(
+            detail_frame,
+            height=7,
             wrap="word",
             font=("Consolas", 10)
         )
 
-        self.rout.grid(
-            row=4, column=0,
-            columnspan=4, sticky="nsew"
+        detail_scroll = ttk.Scrollbar(
+            detail_frame,
+            orient="vertical",
+            command=self.rdetail.yview
         )
+
+        self.rdetail.configure(
+            yscrollcommand=detail_scroll.set
+        )
+
+        self.rdetail.pack(
+            side="left",
+            fill="both",
+            expand=True
+        )
+
+        detail_scroll.pack(
+            side="right",
+            fill="y"
+        )
+
+        self.rsa_details = {}
 
         f.columnconfigure(1, weight=1)
         f.columnconfigure(3, weight=1)
-        f.rowconfigure(4, weight=1)
+        f.rowconfigure(7, weight=3)
+        f.rowconfigure(9, weight=2)
 
-        ttk.Label(
-            f,
-            text="Exemple : p=61, q=53, e=17, M=65"
-        ).grid(
-            row=5, column=0,
-            columnspan=4, sticky="w", pady=8
+
+    def show_rsa_detail(self, event=None):
+
+        selected = self.rtree.selection()
+
+        if not selected:
+            return
+
+        detail = self.rsa_details.get(selected[0], "")
+
+        self.rdetail.delete("1.0", "end")
+        self.rdetail.insert("end", detail)
+
+
+    def add_rsa_step(self, title, calculation, result, detail):
+
+        item = self.rtree.insert(
+            "",
+            "end",
+            text=title,
+            values=(calculation, result)
         )
+
+        self.rsa_details[item] = detail
 
 
     def calc_rsa(self):
@@ -383,6 +664,7 @@ class App:
             q = int(self.rv["q (premier)"].get())
             e = int(self.rv["e (exposant public)"].get())
             M = int(self.rv["Message M"].get())
+            C_input = int(self.rv["Message chiffre C"].get())
 
             if not is_prime(p) or not is_prime(q):
                 raise ValueError(
@@ -402,77 +684,230 @@ class App:
                     "e doit etre compris entre 1 et phi(n)."
                 )
 
-            if gcd(e, phi) != 1:
+            pgcd, x, y, euclid_steps = extended_euclid(e, phi)
+
+            if pgcd != 1:
                 raise ValueError(
                     "e doit etre premier avec phi(n)."
                 )
 
+            d = x % phi
+
             if not (0 <= M < n):
                 raise ValueError(
-                    f"Le message doit etre entre 0 et {n - 1}."
+                    f"Le message M doit etre entre 0 et {n - 1}."
                 )
 
-            d = inv(e, phi)
+            if not (0 <= C_input < n):
+                raise ValueError(
+                    f"Le message chiffre C doit etre entre 0 et {n - 1}."
+                )
 
-            # Chiffrement RSA
-            C = pow(M, e, n)
+            operation = self.rsa_op.get()
 
-            # Dechiffrement RSA
-            M2 = pow(C, d, n)
+            for item in self.rtree.get_children():
+                self.rtree.delete(item)
 
-            lines = [
-                "========== PARAMETRES RSA ==========",
-                "",
-                f"p = {p}",
-                f"q = {q}",
-                "",
-                "1. Calcul de n :",
-                f"n = p x q = {p} x {q} = {n}",
-                "",
-                "2. Calcul de phi(n) :",
-                f"phi(n) = (p-1)(q-1) = {phi}",
-                "",
-                "3. Exposant public :",
-                f"e = {e}",
-                f"PGCD(e, phi(n)) = {gcd(e, phi)}",
-                "",
-                "4. Calcul de la cle privee :",
-                f"d = e^(-1) mod phi(n)",
-                f"d = {d}",
-                f"Verification : (e x d) mod phi(n) = {(e*d) % phi}",
-                "",
-                "========== CLES RSA ==========",
-                "",
-                f"Cle publique : (e, n) = ({e}, {n})",
-                f"Cle privee : (d, n) = ({d}, {n})",
-                "",
-                "========== CHIFFREMENT ==========",
-                "",
-                f"Message original M = {M}",
-                f"C = M^e mod n",
-                f"C = {M}^{e} mod {n}",
-                f"Message chiffre C = {C}",
-                "",
-                "========== DECHIFFREMENT ==========",
-                "",
-                f"M = C^d mod n",
-                f"M = {C}^{d} mod {n}",
-                f"Message dechiffre = {M2}",
-                "",
-                "========== VERIFICATION ==========",
-                "",
-                f"Message original : {M}",
-                f"Message dechiffre : {M2}",
-                f"Resultat : {'SUCCES' if M == M2 else 'ECHEC'}",
-                "",
-                "Remarque : RSA est ici utilise a des fins pedagogiques."
-            ]
+            self.rsa_details.clear()
 
-            self.rout.delete("1.0", "end")
-            self.rout.insert("end", "\n".join(lines))
+            self.rdetail.delete("1.0", "end")
+
+            # ================================================
+            # CHIFFREMENT
+            # ================================================
+
+            if operation == "Chiffrement":
+
+                C, exp_steps = fast_mod_exp(M, e, n)
+
+                self.add_rsa_step(
+                    "01 - Module n",
+                    f"n = {p} x {q}",
+                    str(n),
+                    f"Le module RSA est le produit des deux nombres premiers :\n"
+                    f"n = p x q = {p} x {q} = {n}."
+                )
+
+                self.add_rsa_step(
+                    "02 - Fonction phi",
+                    f"phi(n) = ({p}-1) x ({q}-1)",
+                    str(phi),
+                    f"Comme p et q sont premiers :\n"
+                    f"phi(n) = (p-1)(q-1) = {phi}."
+                )
+
+                self.add_rsa_step(
+                    "03 - Cle publique",
+                    f"(e, n) = ({e}, {n})",
+                    "OK",
+                    f"La cle publique est :\n(e, n) = ({e}, {n})."
+                )
+
+                self.add_rsa_step(
+                    "04 - Exponentiation rapide",
+                    f"{M}^{e} mod {n}",
+                    str(C),
+                    "\n".join(exp_steps)
+                )
+
+                self.add_rsa_step(
+                    "05 - Resultat",
+                    f"C = {M}^{e} mod {n}",
+                    str(C),
+                    f"Le message chiffre obtenu est :\nC = {C}."
+                )
+
+            # ================================================
+            # DECHIFFREMENT
+            # ================================================
+
+            elif operation == "Dechiffrement":
+
+                M2, exp_steps = fast_mod_exp(C_input, d, n)
+
+                self.add_rsa_step(
+                    "01 - Module n",
+                    f"n = {p} x {q}",
+                    str(n),
+                    f"n = p x q = {p} x {q} = {n}."
+                )
+
+                self.add_rsa_step(
+                    "02 - Fonction phi",
+                    f"phi(n) = ({p}-1) x ({q}-1)",
+                    str(phi),
+                    f"phi(n) = (p-1)(q-1) = {phi}."
+                )
+
+                self.add_rsa_step(
+                    "03 - Calcul de d",
+                    f"d = {e}^(-1) mod {phi}",
+                    str(d),
+                    f"On cherche l'inverse modulaire de e modulo phi(n).\n\n"
+                    f"PGCD({e}, {phi}) = 1.\n\n"
+                    f"Identite de Bezout :\n"
+                    f"1 = ({x}) x {e} + ({y}) x {phi}.\n\n"
+                    f"d = {x} mod {phi} = {d}.\n\n"
+                    f"Verification : ({e} x {d}) mod {phi} = {(e*d) % phi}."
+                )
+
+                self.add_rsa_step(
+                    "04 - Dechiffrement",
+                    f"{C_input}^{d} mod {n}",
+                    str(M2),
+                    "\n".join(exp_steps)
+                )
+
+                self.add_rsa_step(
+                    "05 - Verification",
+                    "Comparer M et M2",
+                    "SUCCES" if M == M2 else "ECHEC",
+                    f"Message original M = {M}\n"
+                    f"Message dechiffre M2 = {M2}\n\n"
+                    f"Resultat : {'SUCCES' if M == M2 else 'ECHEC'}."
+                )
+
+            # ================================================
+            # ALGORITHME D'EUCLIDE
+            # ================================================
+
+            elif operation == "Algorithme d'Euclide":
+
+                self.add_rsa_step(
+                    "01 - Objectif",
+                    f"PGCD({e}, {phi})",
+                    str(pgcd),
+                    f"On cherche PGCD({e}, {phi}).\n\n"
+                    f"L'algorithme d'Euclide utilise les divisions successives."
+                )
+
+                for i, step in enumerate(euclid_steps, 1):
+
+                    self.add_rsa_step(
+                        f"Division {i}",
+                        f"{step['r1']} = {step['q']} x "
+                        f"{step['r2']} + {step['remainder']}",
+                        str(step["remainder"]),
+                        f"Division euclidienne :\n"
+                        f"{step['r1']} = {step['q']} x "
+                        f"{step['r2']} + {step['remainder']}.\n\n"
+                        f"Le reste est {step['remainder']}."
+                    )
+
+                self.add_rsa_step(
+                    "02 - Bezout",
+                    f"1 = ({x}) x {e} + ({y}) x {phi}",
+                    str(pgcd),
+                    f"Identite de Bezout :\n"
+                    f"{pgcd} = ({x}) x {e} + ({y}) x {phi}.\n\n"
+                    f"Coefficient de e : {x}\n"
+                    f"Coefficient de phi(n) : {y}."
+                )
+
+                self.add_rsa_step(
+                    "03 - Inverse modulaire",
+                    f"d = {e}^(-1) mod {phi}",
+                    str(d),
+                    f"L'inverse modulaire est le coefficient de e modulo phi(n).\n\n"
+                    f"d = {x} mod {phi} = {d}.\n\n"
+                    f"Verification : ({e} x {d}) mod {phi} = {(e*d) % phi}."
+                )
+
+            # ================================================
+            # EXPONENTIATION RAPIDE
+            # ================================================
+
+            else:
+
+                base = int(self.fast_vars["Base"].get())
+                exponent = int(self.fast_vars["Exposant"].get())
+                modulus = int(self.fast_vars["Modulo"].get())
+
+                result, exp_steps = fast_mod_exp(
+                    base, exponent, modulus
+                )
+
+                self.add_rsa_step(
+                    "01 - Expression",
+                    f"{base}^{exponent} mod {modulus}",
+                    "",
+                    f"On cherche :\n{base}^{exponent} mod {modulus}.\n\n"
+                    f"On utilise Square and Multiply."
+                )
+
+                for i, line in enumerate(exp_steps, 1):
+
+                    self.add_rsa_step(
+                        f"Etape {i}",
+                        line,
+                        "",
+                        f"{line}\n\n"
+                        f"On reduit les calculs modulo {modulus}."
+                    )
+
+                self.add_rsa_step(
+                    "02 - Resultat final",
+                    f"{base}^{exponent} mod {modulus}",
+                    str(result),
+                    f"Resultat final :\n"
+                    f"{base}^{exponent} mod {modulus} = {result}."
+                )
+
+            # Selectionner automatiquement la premiere etape
+
+            children = self.rtree.get_children()
+
+            if children:
+                self.rtree.selection_set(children[0])
+                self.rtree.focus(children[0])
+                self.show_rsa_detail()
 
         except Exception as ex:
-            messagebox.showerror("Erreur RSA", str(ex))
+
+            messagebox.showerror(
+                "Erreur RSA",
+                str(ex)
+            )
 
 
     # ========================================================
@@ -585,9 +1020,7 @@ class App:
             n = int(self.nv.get())
 
             if n <= 0:
-                raise ValueError(
-                    "n doit etre strictement positif."
-                )
+                raise ValueError("n doit etre strictement positif.")
 
             op = self.op.get()
 
@@ -629,9 +1062,7 @@ class App:
             elif op == "a puissance b mod n":
 
                 if b < 0:
-                    raise ValueError(
-                        "b doit etre positif ou nul."
-                    )
+                    raise ValueError("b doit etre positif ou nul.")
 
                 s = f"{a}^{b} mod {n} = {pow(a, b, n)}"
 
@@ -786,9 +1217,7 @@ class App:
             limit = int(self.olimit.get())
 
             if limit < 1:
-                raise ValueError(
-                    "La limite doit etre positive."
-                )
+                raise ValueError("La limite doit etre positive.")
 
             order, lines = point_order(P, a, p, limit)
 
@@ -986,7 +1415,7 @@ class App:
                 if abs(k) > 1000000:
                     raise ValueError(
                         "Pour cette application pedagogique, "
-                        "limite k a 1 000 000."
+                        "limitez k a 1 000 000."
                     )
 
                 result, lines = scalar_mult(k, P, a, p)
